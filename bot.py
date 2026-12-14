@@ -464,6 +464,10 @@ def text_handler(message):
                                     await client(JoinChannelRequest(link))
                             except Exception:
                                 pass
+                            ent = await client.get_entity(link)
+                            fl = await client(GetFullChannelRequest(channel=ent))
+                            my_call = fl.full_chat.call
+
                             import json
                             from telethon.tl.functions.phone import JoinGroupCallRequest
                             from telethon.tl.types import DataJSON
@@ -480,7 +484,8 @@ def text_handler(message):
                                 "ssrc-groups": []
                             })
                             await client(JoinGroupCallRequest(
-                                call=c_obj,
+                                call=my_call,
+
                                 join_as=me,
                                 params=DataJSON(data=sdp),
                                 muted=True,
