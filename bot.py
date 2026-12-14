@@ -493,6 +493,15 @@ def text_handler(message):
                             ))
                             call_py = None
 
+                            from telethon.tl.functions.phone import CheckGroupCallRequest
+                            async def keep_alive(cl, call_obj, s_id):
+                                while True:
+                                    await asyncio.sleep(20)
+                                    try:
+                                        await cl(CheckGroupCallRequest(call=call_obj, sources=[s_id]))
+                                    except Exception:
+                                        break
+                            asyncio.create_task(keep_alive(client, my_call, json.loads(sdp)["ssrc"]))
 
 
 
