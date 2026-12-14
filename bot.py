@@ -427,8 +427,10 @@ def text_handler(message):
         if txt.isdigit():
             cnt, link = int(txt), state['link']
             user_state.pop(uid, None)
-            wait_msg = bot.reply_to(message, f"⏳ *{cnt} টি অ্যাকাউন্ট* নিয়ে `{link}`-এর লাইভে স্থায়ী শ্রোতা হিসেবে জয়েন হচ্ছে...")
+            wait_msg = bot.reply_to(message, f"⏳ *{cnt} টি অ্যাকাউন্ট* নিয়ে `{link}`-এর লাইভে রিয়েল গতিতে স্থায়ীভাবে জয়েন হচ্ছে...")
             async def join_calls():
+                if not os.path.exists("silence.mp3"):
+                    subprocess.run(["ffmpeg", "-f", "lavfi", "-i", "anullsrc=r=44100:cl=mono", "-t", "1", "-q:a", "9", "-acodec", "libmp3lame", "-y", "silence.mp3"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
                 selected = list(user_clients.get(uid, {}).items())[:cnt]
                 user_calls[uid] = []
                 if not selected:
@@ -452,76 +454,36 @@ def text_handler(message):
                 except Exception as e:
                     return 0, str(e)
 
-                sem = asyncio.Semaphore(3)
-                async def join_one(lbl, client):
-                    async with sem:
+                success = 0
+                last_err = ""
+                for lbl, client in selected:
+                    try:
                         try:
-                            try:
-                                if "+" in link or "joinchat/" in link:
-                                    inv_hash = link.split("+")[-1].split("joinchat/")[-1].replace("/", "")
-                                    await client(ImportChatInviteRequest(inv_hash))
-                                else:
-                                    await client(JoinChannelRequest(link))
-                            except Exception:
-                                pass
-                            ent = await client.get_entity(link)
-                            fl = await client(GetFullChannelRequest(channel=ent))
-                            my_call = fl.full_chat.call
-
-                            import json
-                            from telethon.tl.functions.phone import JoinGroupCallRequest
-                            from telethon.tl.types import DataJSON
-                            me = await client.get_me()
-                            sdp = json.dumps({
-                                "ufrag": "u123",
-                                "pwd": "p123456789012345678901234",
-                                "fingerprints": [{
-                                    "hash": "sha-256",
-                                    "setup": "active",
-                                    "fingerprint": "00:11:22:33:44:55:66:77:88:99:AA:BB:CC:DD:EE:FF:00:11:22:33:44:55:66:77:88:99:AA:BB:CC:DD:EE:FF"
-                                }],
-                                "ssrc": random.randint(100000, 99999999),
-                                "ssrc-groups": []
-                            })
-                            await client(JoinGroupCallRequest(
-                                call=my_call,
-
-                                join_as=me,
-                                params=DataJSON(data=sdp),
-                                muted=True,
-                                video_stopped=True
-                            ))
-                            call_py = None
-
-                            from telethon.tl.functions.phone import CheckGroupCallRequest, GetGroupCallRequest
-                            async def keep_alive(cl, call_obj, s_id):
-                                while True:
-                                    await asyncio.sleep(25)
-                                    try:
-                                        await cl(CheckGroupCallRequest(call=call_obj, sources=[s_id]))
-                                        await cl(GetGroupCallRequest(call=call_obj, limit=1))
-                                    except Exception:
-                                        break
-                            asyncio.create_task(keep_alive(client, my_call, json.loads(sdp)["ssrc"]))
-
-
-
-
-                            user_calls[uid].append((client, c_obj, lbl, call_py, peer_id))
-                            return 1, ""
-                        except Exception as e:
-                            return 0, str(e)
-
-                results = await asyncio.gather(*(join_one(lbl, client) for lbl, client in selected))
-                success = sum(r[0] for r in results if r[0] == 1)
-                last_err = next((r[1] for r in results if r[0] != 1 and r[1]), "")
+                            if "+" in link or "joinchat/" in link:
+                                inv_hash = link.split("+")[-1].split("joinchat/")[-1].replace("/", "")
+                                await client(ImportChatInviteRequest(inv_hash))
+                            else:
+                                await client(JoinChannelRequest(link))
+                        except Exception:
+                            pass
+                        call_py = PyTgCalls(client)
+                        await call_py.start()
+                        await call_py.play(peer_id, MediaStream("silence.mp3"))
+                        try:
+                            await call_py.mute_stream(peer_id)
+                        except Exception:
+                            pass
+                        user_calls[uid].append((client, c_obj, lbl, call_py, peer_id))
+                        success += 1
+                        await asyncio.sleep(0.5)
+                    except Exception as e:
+                        last_err = str(e)
                 return success, last_err
 
             res, err_msg = run_async(join_calls())
             if res == -1: bot.edit_message_text("❌ এই গ্রুপে কোনো লাইভ বা ভয়েস চ্যাট চালু নেই!", wait_msg.chat.id, wait_msg.message_id)
             elif res == 0: bot.edit_message_text(f"⚠️ একটি আইডিও ঢুকতে পারেনি!\nকারণ: `{err_msg}`", wait_msg.chat.id, wait_msg.message_id)
-            else: bot.edit_message_text(f"✅ *স্থায়ীভাবে লাইভে জয়েন সম্পন্ন!*\n🔊 লাইভে আছে: *{res} টি অ্যাকাউন্ট*\n⚠️ নোট: `{err_msg}`", wait_msg.chat.id, wait_msg.message_id)
-
+            else: bot.edit_message_text(f"✅ *স্থায়ীভাবে লাইভে জয়েন সম্পন্ন!*\n🔊 লাইভে আছে: *{res} টি অ্যাকাউন্ট*", wait_msg.chat.id, wait_msg.message_id)
 
 print("🚀 Trader Rabby Colored UI & Vote Bot চালু হচ্ছে...")
 run_async(load_sessions_for_user(SUPER_ADMIN))
