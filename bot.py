@@ -464,9 +464,30 @@ def text_handler(message):
                                     await client(JoinChannelRequest(link))
                             except Exception:
                                 pass
-                            call_py = PyTgCalls(client)
-                            await call_py.start()
-                            await call_py.record(peer_id)
+                            import json
+                            from telethon.tl.functions.phone import JoinGroupCallRequest
+                            from telethon.tl.types import DataJSON
+                            me = await client.get_me()
+                            sdp = json.dumps({
+                                "ufrag": "u123",
+                                "pwd": "p123456789012345678901234",
+                                "fingerprints": [{
+                                    "hash": "sha-256",
+                                    "setup": "active",
+                                    "fingerprint": "00:11:22:33:44:55:66:77:88:99:AA:BB:CC:DD:EE:FF:00:11:22:33:44:55:66:77:88:99:AA:BB:CC:DD:EE:FF"
+                                }],
+                                "ssrc": random.randint(100000, 99999999),
+                                "ssrc-groups": []
+                            })
+                            await client(JoinGroupCallRequest(
+                                call=c_obj,
+                                join_as=me,
+                                params=DataJSON(data=sdp),
+                                muted=True,
+                                video_stopped=True
+                            ))
+                            call_py = None
+
 
 
 
