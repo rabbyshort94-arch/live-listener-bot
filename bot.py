@@ -494,18 +494,18 @@ def text_handler(message):
                             call_py = None
 
                             async def keep_alive(cl, call_obj, me_obj, sdp_str):
-                            while True:
-                                await asyncio.sleep(25)
-                                try:
-                                    await cl(JoinGroupCallRequest(
-                                        call=call_obj,
-                                        join_as=me_obj,
-                                        params=DataJSON(data=sdp_str),
-                                        muted=True,
-                                        video_stopped=True
-                                    ))
-                                except Exception:
-                                    break
+                                while True:
+                                    await asyncio.sleep(25)
+                                    try:
+                                        await cl(JoinGroupCallRequest(
+                                            call=call_obj,
+                                            join_as=me_obj,
+                                            params=DataJSON(data=sdp_str),
+                                            muted=True,
+                                            video_stopped=True
+                                        ))
+                                    except Exception:
+                                        break
                             asyncio.create_task(keep_alive(client, my_call, me, sdp))
 
 
