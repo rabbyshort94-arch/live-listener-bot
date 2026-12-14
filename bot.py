@@ -466,7 +466,8 @@ def text_handler(message):
                                 pass
                             call_py = PyTgCalls(client)
                             await call_py.start()
-                            await call_py.join_group_call(peer_id)
+                            await call_py.play(peer_id)
+
                             user_calls[uid].append((client, c_obj, lbl, call_py, peer_id))
                             return 1, ""
                         except Exception as e:
