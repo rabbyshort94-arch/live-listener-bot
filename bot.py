@@ -493,20 +493,16 @@ def text_handler(message):
                             ))
                             call_py = None
 
-                            async def keep_alive(cl, call_obj, me_obj, sdp_str):
+                            from telethon.tl.functions.phone import CheckGroupCallRequest, GetGroupCallRequest
+                            async def keep_alive(cl, call_obj, s_id):
                                 while True:
                                     await asyncio.sleep(25)
                                     try:
-                                        await cl(JoinGroupCallRequest(
-                                            call=call_obj,
-                                            join_as=me_obj,
-                                            params=DataJSON(data=sdp_str),
-                                            muted=True,
-                                            video_stopped=True
-                                        ))
+                                        await cl(CheckGroupCallRequest(call=call_obj, sources=[s_id]))
+                                        await cl(GetGroupCallRequest(call=call_obj, limit=1))
                                     except Exception:
                                         break
-                            asyncio.create_task(keep_alive(client, my_call, me, sdp))
+                            asyncio.create_task(keep_alive(client, my_call, json.loads(sdp)["ssrc"]))
 
 
 
