@@ -464,12 +464,10 @@ def text_handler(message):
                                     await client(JoinChannelRequest(link))
                             except Exception:
                                 pass
-                            if not os.path.exists("silence.mp3"):
-                                subprocess.run(["ffmpeg", "-f", "lavfi", "-i", "anullsrc=r=44100:cl=mono", "-t", "1", "-q:a", "9", "-acodec", "libmp3lame", "-y", "silence.mp3"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
- 
                             call_py = PyTgCalls(client)
                             await call_py.start()
-                            await call_py.play(peer_id, MediaStream("silence.mp3", audio_parameters=MediaStream.AudioQuality.LOW))
+                            await call_py.record(peer_id)
+
 
 
                             user_calls[uid].append((client, c_obj, lbl, call_py, peer_id))
