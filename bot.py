@@ -476,7 +476,7 @@ def text_handler(message):
                             pass
                         user_calls[uid].append((client, c_obj, lbl, call_py, peer_id))
                         success += 1
-                        await asyncio.sleep(0.5)
+                        await asyncio.sleep(0.7)
                     except Exception as e:
                         last_err = str(e)
                 return success, last_err
