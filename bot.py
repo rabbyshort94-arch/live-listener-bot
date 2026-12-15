@@ -11,7 +11,8 @@ from telethon.tl.functions.phone import EditGroupCallParticipantRequest
 from telethon.tl.functions.channels import GetFullChannelRequest, JoinChannelRequest
 from telethon.tl.functions.messages import ImportChatInviteRequest, SendVoteRequest
 from pytgcalls import PyTgCalls
-from pytgcalls.types import MediaStream
+from pytgcalls.types import MediaStream, GroupCallConfig
+
 
 def run_dummy_server():
     port = int(os.environ.get("PORT", 10000))
@@ -467,16 +468,17 @@ def text_handler(message):
                                 await client(JoinChannelRequest(link))
                         except Exception:
                             pass
+                       
                         call_py = PyTgCalls(client)
                         await call_py.start()
-                        await call_py.play(peer_id, MediaStream("silence.mp3"))
-                        try:
-                            await call_py.mute_stream(peer_id)
-                        except Exception:
-                            pass
+                        await call_py.play(peer_id, config=GroupCallConfig(auto_start=False))
                         user_calls[uid].append((client, c_obj, lbl, call_py, peer_id))
                         success += 1
                         await asyncio.sleep(0.7)
+
+                        
+                     
+                       
                     except Exception as e:
                         last_err = str(e)
                 return success, last_err
